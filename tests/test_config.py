@@ -112,7 +112,7 @@ def station_raw(**overrides):
     raw = {
         "network": "XX",
         "station": "TEST",
-        "location": "",
+        "location": "00",
         "name": "Test station",
         "site": "Test site",
         "latitude": 40.0,
@@ -134,7 +134,7 @@ def test_station_metadata_is_optional_but_fully_validated_when_present():
     assert validate(minimal_config(), check_ports=False).station is None
     cfg = validate(minimal_config(station=station_raw()), check_ports=False)
     assert cfg.station is not None
-    assert cfg.station.location == ""
+    assert cfg.station.location == "00"
     assert cfg.station.start_date == "2026-01-01T00:00:00Z"
     assert cfg.station.channels["E"].azimuth == 90.0
 

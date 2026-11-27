@@ -1,0 +1,41 @@
+{
+  "location": {
+    "latitude": 46.2591,
+    "longitude": 13.15513,
+    "elevation": 220
+  },
+  "hardware": {
+    "endpoint": "tcp://bridge:4001",
+    "protocol": "v1",
+    "model": "/metadata/onavi-b",
+    "timeout": 5
+  },
+  "ntpclient": {
+    "pool": [
+      "ntp://pool.ntp.org:123",
+      "ntp://time.google.com:123"
+    ],
+    "timeout": 5,
+    "retry": 5
+  },
+  "database": {
+    "endpoint": "sqlite://",
+    "username": "",
+    "password": "",
+    "database": "/data/observer.db",
+    "prefix": "as_",
+    "timeout": 5
+  },
+  "server": {
+    "listen": "0.0.0.0:8073",
+    "debug": false,
+    "cors": true
+  },
+  "logger": {
+    "level": "info",
+    "rotation": 5,
+    "lifecycle": 3,
+    "size": 0,
+    "path": ""
+  }
+}

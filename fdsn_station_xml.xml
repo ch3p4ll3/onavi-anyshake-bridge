@@ -2,7 +2,7 @@
 <FDSNStationXML xmlns="http://www.fdsn.org/xml/station/1" schemaVersion="1.2">
   <Source>onavi-anyshake-bridge</Source>
   <Module>gen_stationxml.py</Module>
-  <Created>2026-11-27T22:02:22Z</Created>
+  <Created>2026-11-27T00:00:00Z</Created>
   <Network code="XX">
     <Station code="TEST">
       <Description>ONAVI-B test station</Description>
@@ -12,7 +12,7 @@
       <Site>
         <Name>ONAVI-B test site</Name>
       </Site>
-      <Channel code="HHZ" locationCode="">
+      <Channel code="HHZ" locationCode="00">
         <Latitude>40.844184</Latitude>
         <Longitude>-73.863995</Longitude>
         <Elevation>100</Elevation>
@@ -62,7 +62,7 @@
           </Stage>
         </Response>
       </Channel>
-      <Channel code="HHE" locationCode="">
+      <Channel code="HHE" locationCode="00">
         <Latitude>40.844184</Latitude>
         <Longitude>-73.863995</Longitude>
         <Elevation>100</Elevation>
@@ -112,7 +112,7 @@
           </Stage>
         </Response>
       </Channel>
-      <Channel code="HHN" locationCode="">
+      <Channel code="HHN" locationCode="00">
         <Latitude>40.844184</Latitude>
         <Longitude>-73.863995</Longitude>
         <Elevation>100</Elevation>

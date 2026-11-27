@@ -1,9 +1,48 @@
-.venv/
-.git/
-.pytest_cache/
+# --- Python ---------------------------------------------------------------
 __pycache__/
 *.py[cod]
-config.yml
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+pip-wheel-metadata/
+
+# --- Virtual environments -------------------------------------------------
+.venv/
+venv/
+env/
+
+# --- Test / tooling caches ------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# --- Local runtime config (anchored to the repo root on purpose) ----------
+# NOTE: never write a bare "config/" here: it matches ANY directory named
+# config, including the source package src/onavi_anyshake_bridge/config/ and
+# the tracked starter files config/config.yml, observer/config/config.json.
+/config.yml
+.env
+.env.*
+!.env.example
+
+# --- Generated output -----------------------------------------------------
 *.pz
-config/
-observer/data/
+/fdsn_station_xml.xml
+
+# --- Docker / Observer runtime data ---------------------------------------
+/observer/data/
+docker-compose.override.yml
+
+# --- Editors / OS ---------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db

@@ -1,52 +1,54 @@
 # syntax=docker/dockerfile:1
 # ONAVI-B -> AnyShake Explorer Protocol v1 (legacy) bridge.
 #
-# The sensor serial port is NOT baked into the image: pass it in with
+# The sensor serial port is NOT baked into the image: pass it with
 # `docker run --device` or `devices:` in docker-compose.yml. Output is a TCP
 # listener, so no second device is needed. The container user is non-root;
 # add the host's serial group (e.g. dialout) with `group_add`.
 
+ARG PYTHON_VERSION=3.13
+
 # --------------------------------------------------------------------------- #
-# Build stage: produce a wheel, keep the compiler/build tooling out of runtime
+# Build stage: produce a wheel, keep build tooling out of the runtime image
 # --------------------------------------------------------------------------- #
-FROM python:3.10-slim AS build
+FROM python:${PYTHON_VERSION}-slim AS build
 
 WORKDIR /build
 COPY pyproject.toml README.md ./
 COPY src/ src/
 
-RUN python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip wheel --no-deps --wheel-dir /wheels .
+RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels .
 
 # --------------------------------------------------------------------------- #
 # Runtime stage
 # --------------------------------------------------------------------------- #
-FROM python:3.10-slim AS runtime
+FROM python:${PYTHON_VERSION}-slim AS runtime
 
 LABEL org.opencontainers.image.title="onavi-anyshake-bridge" \
       org.opencontainers.image.description="ONAVI-B seismic sensor to AnyShake Explorer v1 serial/TCP bridge" \
-      org.opencontainers.image.source="https://github.com/onavi/onavi-anyshake-bridge"
+      org.opencontainers.image.source="https://github.com/ch3p4ll3/onavi-anyshake-bridge"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY --from=build /wheels/ /tmp/wheels/
-RUN python -m pip install --no-cache-dir /tmp/wheels/*.whl \
-    && rm -rf /tmp/wheels
+# Install the project wheel plus its dependencies (pyserial, PyYAML). The
+# wheel directory also holds nothing else, so --find-links resolves only the
+# project; dependencies come from PyPI.
+RUN --mount=type=bind,from=build,source=/wheels,target=/wheels \
+    python -m pip install --no-cache-dir /wheels/onavi_anyshake_bridge-*.whl
 
-# The example config is useful for reference; the live config is bind-mounted
-# by compose (or passed with --config).
+# Reference config only; the live config is bind-mounted by compose (or passed
+# with --config).
+WORKDIR /app
 COPY config.example.yml /app/config.example.yml
 
-# The bridge streams v1 packets directly over TCP (output.transport: tcp),
-# so no pty or relay helper is needed inside the image.
-
-RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin bridge \
-    && chown -R bridge:bridge /app
-
+RUN useradd --system --uid 1000 --no-create-home --shell /usr/sbin/nologin bridge
 USER bridge
-WORKDIR /app
+
+# TCP output listener (output.transport: tcp, port 0.0.0.0:4001).
+EXPOSE 4001
 
 # SIGTERM is handled by the bridge itself (flush + close + final stats line).
+STOPSIGNAL SIGTERM
 ENTRYPOINT ["onavi-anyshake-bridge"]
-CMD ["--config", "/app/config.yml"]
+CMD ["--config", "/app/config/config.yml"]

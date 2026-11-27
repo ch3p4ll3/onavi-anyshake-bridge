@@ -40,5 +40,6 @@ services:
       - "8073:8073"
     volumes:
       - ./observer/config/config.json:/config.json:ro
+      - ./observer/metadata/onavi-b:/metadata/onavi-b:ro
       - ./observer/data:/data
     command: ["--config", "/config.json"]

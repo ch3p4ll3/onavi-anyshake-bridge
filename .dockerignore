@@ -1,9 +1,56 @@
-.venv/
+# The Dockerfile only needs: pyproject.toml, README.md (pyproject "readme"),
+# src/ and config.example.yml. Everything else is kept out of the build
+# context. Do NOT exclude those four.
+#
+# Patterns here are relative to the context root, so "config/" below matches
+# only the top-level runtime config folder and NOT the source package
+# src/onavi_anyshake_bridge/config/.
+
+# --- VCS / CI -------------------------------------------------------------
 .git/
+.gitignore
+.github/
+
+# --- Python environments and caches --------------------------------------
+.venv/
+venv/
+env/
+**/__pycache__/
+**/*.py[cod]
+*.egg-info/
+build/
+dist/
+wheels/
 .pytest_cache/
-__pycache__/
-*.py[cod]
-config.yml
-*.pz
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+
+# --- Not needed in the image ---------------------------------------------
+tests/
+tools/
+docs/
+systemd/
+uv.lock
+
+# --- Runtime config and data (mounted by compose, never baked in) --------
 config/
-observer/data/
+config.yml
+observer/
+.env
+.env.*
+*.pz
+fdsn_station_xml.xml
+
+# --- Docker files themselves ---------------------------------------------
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# --- Editors / OS ---------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store

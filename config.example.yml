@@ -46,13 +46,14 @@ on_underrun: drop_packet      # drop_packet | repeat_last
                               #   (Observer sees one long gap -> snaps to a lower rate)
                               # repeat_last: keep cadence by repeating the last sample
 
-# FDSN StationXML metadata for tools/gen_stationxml.py. Nothing here is
-# inferred: replace the example codes/coordinates/orientation with the real
-# deployment before publishing the generated XML.
+# FDSN station metadata for tools/gen_stationxml.py. Nothing here is inferred:
+# replace the example codes/coordinates/orientation with the real deployment.
+# The generated Observer template uses Observer's own identity/location
+# settings, so keep those settings aligned with this section.
 station:
   network: XX                  # 1-2 alphanumeric FDSN network code
   station: TEST                # 1-5 alphanumeric station code
-  location: ""                 # 0-2 alphanumeric location code ("": primary)
+  location: "00"               # Observer requires a 2-character location code
   name: ONAVI-B test station   # station description
   site: ONAVI-B test site      # required FDSN <Site><Name>
   latitude: 40.844184          # decimal degrees, WGS84

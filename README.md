@@ -119,7 +119,7 @@ X/Y/Z as **big-endian** 2-byte values + 1-byte additive checksum.
 - The `$$` 24-bit prefix is documented as "not-yet-ready" with **no defined
   layout** — the bridge refuses to start rather than guess one (§3.5).
 
-## Instrument response and StationXML
+## Instrument response and Observer metadata templates
 
 ```bash
 .venv/bin/python tools/gen_pz.py --config config.yml
@@ -131,16 +131,32 @@ X/Y/Z as **big-endian** 2-byte values + 1-byte additive checksum.
 `A0` normalizing DC gain to 1, `S = 2^(bits−1)/(range_g·9.80665)` counts per
 m/s², `CONSTANT = A0·S`.
 
-`gen_stationxml.py` writes `fdsn_station_xml.xml` (FDSN StationXML 1.2): the
-Z/E/N channels from `station.channels`, their codes and orientation, the
-configured sample rate, and the same response (poles, `NormalizationFactor`,
-`InstrumentSensitivity`). Set the real station codes, coordinates and channel
-orientation in the `station:` section of the config first — the tool refuses
-to run without them. Use `--out` to choose another path, `--created` for a
-reproducible document timestamp, and `--summary-only` to skip writing.
+`gen_stationxml.py` writes the three files AnyShake Observer loads from
+`hardware.model`, by default `observer/metadata/onavi-b/`:
 
-If `range_g` / `bandwidth_hz` / ADC bits are unknown, either tool prints a
-clear error and **writes nothing** — it never invents values
+- `stationxml.tpl` — FDSN StationXML 1.2 with the bridge's response, channel
+  orientation, depth and sample-rate/identity placeholders;
+- `seiscomp.tpl` — minimal template that declares the three channels;
+- `attributes.yaml` — empty attributes map.
+
+Observer owns network/station/location codes, description, coordinates and
+start time through Go template placeholders such as `{{.NetworkCode}}` and
+`{{.ChannelCode1}}`. Keep **Settings → Station** in Observer aligned with the
+bridge's `station:` section (`location: "00"`, `HHZ/HHE/HHN`, coordinates and
+sample rate), then restart Observer after regenerating the model or changing
+channel codes.
+
+For an external consumer that wants a plain document rather than an Observer
+model directory:
+
+```bash
+.venv/bin/python tools/gen_stationxml.py --config config.yml \
+  --format stationxml --out fdsn_station_xml.xml --created 2026-01-01T00:00:00Z
+```
+
+`--summary-only` prints the response and writes nothing. If `station:` metadata
+or `range_g` / `bandwidth_hz` / ADC bits are missing, the tool prints a clear
+error and **writes nothing** — it never invents values
 (`tests/test_gen_pz.py` and `tests/test_gen_stationxml.py` pin this).
 
 ## systemd
@@ -177,6 +193,7 @@ missing config automatically when run outside Docker or with any other path.)
 The `observer` service is the official image, configured per
 [Installing Observer — Docker](https://anyshake.org/docs/anyshake-observer/installing-observer#docker):
 `hardware.endpoint: tcp://bridge:4001`, `hardware.protocol: v1`,
+`hardware.model: /metadata/onavi-b` (the generated template directory),
 `database.database: /data/observer.db`, `server.listen: 0.0.0.0:8073`,
 `logger.path: ""`. Its web UI is at <http://localhost:8073>.
 
@@ -187,7 +204,7 @@ for Observers in other compose projects (`tcp://<docker-host>:4001`).
 ## Testing
 
 ```bash
-.venv/bin/python -m pytest          # 120 unit tests
+.venv/bin/python -m pytest          # 122 unit tests
 .venv/bin/python tools/e2e_check.py # end-to-end, no hardware needed
 ```
 
@@ -227,10 +244,10 @@ src/onavi_anyshake_bridge/
   cli.py       argparse entry point (every key overridable)
 tools/
   gen_pz.py    thin entry point -> gen_pz_lib/ (SAC pole-zero, TODO-safe)
-  gen_stationxml.py -> gen_stationxml_lib/ (FDSN StationXML 1.2)
+  gen_stationxml.py -> gen_stationxml_lib/ (Observer model templates + optional XML)
   onavi_sim.py thin entry point -> onavi_sim_lib/ (fake ONAVI sensor on a pty)
   e2e_check.py thin entry point -> e2e_lib/ (end-to-end verification)
-tests/         pytest suite (120 tests)
+tests/         pytest suite (122 tests)
 systemd/       unit file
 docs/          onavi-protocol.md — protocol findings with source citations
 ```
