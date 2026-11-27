@@ -8,7 +8,9 @@
 # Observer connects with tcp://bridge:4001 (protocol v1), as documented at
 # https://anyshake.org/docs/anyshake-observer/installing-observer#docker
 #
-# Overrides: SENSOR_DEVICE=/dev/ttyUSB0, SERIAL_GID=18 (host dialout GID).
+# Overrides: SENSOR_DEVICE=/dev/ttyUSB0 (host device path), SERIAL_GID=18
+# (host dialout GID). The host device is always exposed as /dev/ttyUSB0 inside
+# the bridge container, matching config/config.yml.
 
 name: onavi-anyshake-bridge
 
@@ -23,12 +25,15 @@ services:
     group_add:
       - "${SERIAL_GID:-18}"
     devices:
-      - "${SENSOR_DEVICE:-/dev/ttyUSB0}:${SENSOR_DEVICE:-/dev/ttyUSB0}"
+      # Host path is configurable; the container always exposes it as
+      # /dev/ttyUSB0, which is the path in config/config.yml.
+      - "${SENSOR_DEVICE:-/dev/ttyUSB0}:/dev/ttyUSB0"
     volumes:
       - ./config/config.yml:/app/config/config.yml:ro
     ports:
       - "4001:4001"   # also reachable from consumers outside this project
-    command: ["--config", "/app/config/config.yml"]
+    command: ["--config", "/app/config/config.yml",
+              "--set", "sensor.port=/dev/ttyUSB0"]
 
   observer:
     image: ghcr.io/anyshake/observer:latest

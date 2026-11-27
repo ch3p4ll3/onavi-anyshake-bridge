@@ -189,7 +189,9 @@ The `observer` service is the official image, configured per
 `logger.path: ""`. Its web UI is at <http://localhost:8073>.
 
 `group_add` uses `SERIAL_GID` (host `dialout` GID) for sensor access, and the
-sensor path can be changed with `SENSOR_DEVICE`. Port 4001 is also published
+host sensor path can be changed with `SENSOR_DEVICE` (it is always mapped to
+`/dev/ttyUSB0` inside the container, and compose passes `--set sensor.port=/dev/ttyUSB0`).
+Port 4001 is also published
 for Observers in other compose projects (`tcp://<docker-host>:4001`).
 
 ## Testing
