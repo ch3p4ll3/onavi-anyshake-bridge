@@ -159,15 +159,6 @@ or `range_g` / `bandwidth_hz` / ADC bits are missing, the tool prints a clear
 error and **writes nothing** — it never invents values
 (`tests/test_gen_pz.py` and `tests/test_gen_stationxml.py` pin this).
 
-## systemd
-
-```bash
-sudo cp systemd/onavi-anyshake-bridge.service /etc/systemd/system/
-sudo systemctl enable --now onavi-anyshake-bridge
-```
-
-Adjust `User`, paths and `ReadWritePaths` in the unit to your installation.
-
 ## Docker
 
 `docker-compose.yml` has exactly two services: this bridge and AnyShake
