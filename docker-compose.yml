@@ -1,0 +1,44 @@
+# Two services: the ONAVI-B bridge and AnyShake Observer.
+#
+#   docker compose up -d --build
+#   docker compose logs -f bridge
+#
+# ./config/config.yml is the shipped starter config (TCP output); edit it.
+# The bridge streams v1 packets directly over TCP :4001 -- no pty, no relay.
+# Observer connects with tcp://bridge:4001 (protocol v1), as documented at
+# https://anyshake.org/docs/anyshake-observer/installing-observer#docker
+#
+# Overrides: SENSOR_DEVICE=/dev/ttyUSB0, SERIAL_GID=18 (host dialout GID).
+
+name: onavi-anyshake-bridge
+
+services:
+  bridge:
+    build: .
+    image: onavi-anyshake-bridge:1.0.0
+    init: true
+    stop_signal: SIGTERM
+    stop_grace_period: 20s
+    restart: unless-stopped
+    group_add:
+      - "${SERIAL_GID:-18}"
+    devices:
+      - "${SENSOR_DEVICE:-/dev/ttyUSB0}:${SENSOR_DEVICE:-/dev/ttyUSB0}"
+    volumes:
+      - ./config/config.yml:/app/config/config.yml:ro
+    ports:
+      - "4001:4001"   # also reachable from consumers outside this project
+    command: ["--config", "/app/config/config.yml"]
+
+  observer:
+    image: ghcr.io/anyshake/observer:latest
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - bridge
+    ports:
+      - "8073:8073"
+    volumes:
+      - ./observer/config/config.json:/config.json:ro
+      - ./observer/data:/data
+    command: ["--config", "/config.json"]

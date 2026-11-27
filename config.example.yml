@@ -1,0 +1,89 @@
+# ---------------------------------------------------------------------------
+# ONAVI-B -> AnyShake Explorer Protocol v1 (legacy) bridge
+# Example configuration. Copy to config.yml and edit.
+#
+# Every key here can be overridden from the CLI, either with a dedicated flag
+# or with a generic  --set dotted.path=value  (see README.md).
+# Protocol details and their sources: docs/onavi-protocol.md
+# ---------------------------------------------------------------------------
+
+sensor:
+  port: /dev/ttyUSB0          # ONAVI-B appears as a USB serial (pseudo-modem)
+  baudrate: 115200            # datasheet: 115.2K, 8N1, DTR+RTS on, no flow control
+  resolution: auto            # auto | 12 | 16 | 24   (auto-detects from the ** / ## prefix)
+  checksum: auto              # auto | none | sum8_data | sum8_frame
+                              # auto probes the hardware and pins the mode that
+                              # matches; see docs/onavi-protocol.md section 3.4
+  axis_map:                   # map sensor axes to AnyShake channels (Z, E, N)
+    N: {axis: Y, invert: false}
+    E: {axis: X, invert: false}
+    Z: {axis: Z, invert: false}
+  probe_seconds: 2.0          # startup detection window (resolution/checksum/rate)
+  startup_timeout: 30.0       # how long to keep retrying the sensor port
+  probe: true                 # run the startup probe at all
+  rate_check: true            # fail startup if the sensor cannot sustain sample_rate
+
+sample_rate: 100              # Hz; output packet rate = 5000/sample_rate ms.
+                              # Must be <= 200 (ONAVI-B native rate) and should be
+                              # one of Observer's recognized rates:
+                              # 50, 100, 125, 200, 250, ...
+
+output:
+  transport: serial           # serial | pty | tcp
+                              # serial: port is a device path (/dev/ttyUSB1)
+                              # pty:    port is a free path for a local symlink
+                              # tcp:    port is a listen address (host:port);
+                              #         raw v1 packets are streamed to clients
+                              #         (Docker uses tcp: 0.0.0.0:4001)
+                              # Omitted: serial, except create_pty: true => pty
+                              #          or port: tcp://... => tcp
+  port: /dev/ttyUSB1          # device path, pty path, or TCP host:port
+  baudrate: 115200            # serial/pty only; ignored for tcp
+  create_pty: false           # legacy alias for transport: pty
+
+on_underrun: drop_packet      # drop_packet | repeat_last
+                              # drop_packet: skip the packet, never invent data
+                              #   (Observer sees one long gap -> snaps to a lower rate)
+                              # repeat_last: keep cadence by repeating the last sample
+
+# FDSN StationXML metadata for tools/gen_stationxml.py. Nothing here is
+# inferred: replace the example codes/coordinates/orientation with the real
+# deployment before publishing the generated XML.
+station:
+  network: XX                  # 1-2 alphanumeric FDSN network code
+  station: TEST                # 1-5 alphanumeric station code
+  location: ""                 # 0-2 alphanumeric location code ("": primary)
+  name: ONAVI-B test station   # station description
+  site: ONAVI-B test site      # required FDSN <Site><Name>
+  latitude: 40.844184          # decimal degrees, WGS84
+  longitude: -73.863995        # decimal degrees, WGS84
+  elevation: 100.0             # meters above mean sea level
+  depth: 0.0                   # sensor depth below local ground, meters
+  start_date: null             # optional ISO-8601 UTC, e.g. 2026-01-01T00:00:00Z
+  channels:                    # orientation of the physical installation
+    Z: {code: HHZ, azimuth: 0.0, dip: -90.0}
+    E: {code: HHE, azimuth: 90.0, dip: 0.0}
+    N: {code: HHN, azimuth: 0.0, dip: 0.0}
+
+# Instrument response inputs for tools/gen_pz.py (SAC pole-zero + StationXML
+# summary). null = unknown/TODO: gen_pz will refuse to invent a value.
+response:
+  range_g: 2.5                # +/- full-scale range in g.
+                              # SOURCE: datasheet FLOAT_ONAVI_FACTOR = 7.629394531250e-5
+                              # = 5/65536 g per count x 2^16 counts = 5 g span = +/-2.5 g
+                              # (docs/onavi-protocol.md section 5)
+  bandwidth_hz: 50            # analog anti-alias low-pass corner.
+                              # SOURCE: ONAVI-B firmware notes, "the analog low-pass
+                              # filters are set to 50Hz" (qcn/client/sensor/csensor_*_usb_onavi.cpp)
+                              # Not stated in onavi_prog.txt itself; set to null to
+                              # mark it TODO instead.
+  lp_order: 2                 # Butterworth order for the anti-alias model
+  resolution_bits: 16         # ADC bits for the sensitivity formula; 12-bit ONAVI-A
+                              # users should set 12 (or null to follow sensor.resolution)
+  counts_per_ms2: null        # direct sensitivity [counts per m/s^2]; if set, it
+                              # overrides range_g / resolution_bits
+  pz_file: response.pz        # SAC pole-zero file written by tools/gen_pz.py
+
+logging:
+  level: INFO                 # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  stats_interval: 10.0        # seconds between periodic stats lines
